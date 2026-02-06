@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Happy Birthday Valentina!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Screen 1: Envelope -->
+  <div class="screen active" id="screen-envelope">
+    <div class="hearts-bg" id="hearts-bg"></div>
+    <div class="envelope-scene">
+      <p class="hint-text pulse">Натисни, щоб відкрити</p>
+      <div class="envelope" id="envelope">
+        <div class="envelope-back"></div>
+        <div class="envelope-flap"></div>
+        <div class="envelope-front">
+          <span class="envelope-label">Для Валентини</span>
+          <span class="envelope-seal">&#9829;</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 2: Balloon Pop -->
+  <div class="screen" id="screen-balloons">
+    <h2 class="screen-title">Лопни всі кульки!</h2>
+    <div class="counter" id="balloon-counter">0 / 15</div>
+    <div class="balloon-area" id="balloon-area"></div>
+    <div class="reveal-box hidden" id="balloon-reveal">
+      <h1 class="birthday-reveal" id="birthday-text"></h1>
+      <button class="btn" id="btn-after-balloons">Далі &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Screen 3: Gift Box (Memory 1) -->
+  <div class="screen" id="screen-gift">
+    <div class="gift-scene" id="gift-scene">
+      <h2 class="screen-title">A memory for you...</h2>
+      <div class="gift-box" id="gift-box">
+        <div class="gift-lid" id="gift-lid">
+          <div class="gift-ribbon-top"></div>
+          <div class="gift-bow">&#127872;</div>
+        </div>
+        <div class="gift-body">
+          <div class="gift-ribbon-body"></div>
+        </div>
+      </div>
+      <p class="hint-text pulse" id="gift-hint">Tap the gift!</p>
+    </div>
+    <div class="photo-container hidden" id="photo-1">
+      <div class="polaroid">
+        <img src="images/1.PNG" alt="Memory" class="polaroid-img">
+      </div>
+      <button class="btn" id="btn-after-gift">Далі &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Screen 4: Scratch Card (Memory 2) -->
+  <div class="screen" id="screen-scratch">
+    <h2 class="screen-title">Зітри, щоб побачити!</h2>
+    <div class="scratch-wrapper" id="scratch-wrapper">
+      <img src="images/2.jpg" alt="Memory" class="scratch-photo" id="scratch-photo">
+      <canvas id="scratch-canvas"></canvas>
+    </div>
+    <p class="hint-text" id="scratch-hint">Use your finger or mouse</p>
+    <div class="hidden" id="scratch-done">
+      <button class="btn" id="btn-after-scratch">Далі &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Screen 5: Puzzle (Memory 3) -->
+  <div class="screen" id="screen-puzzle">
+    <h2 class="screen-title">Склади пазл!</h2>
+    <div class="puzzle-wrapper" id="puzzle-wrapper">
+      <div class="puzzle-grid" id="puzzle-grid"></div>
+      <div class="puzzle-complete-overlay hidden" id="puzzle-overlay">
+        <img src="images/3.jpg" alt="Completed!" class="puzzle-complete-img">
+      </div>
+    </div>
+    <div class="puzzle-btns">
+      <button class="btn btn-sm" id="btn-hint">&#128064; Підказка</button>
+      <button class="btn btn-sm hidden" id="btn-solve">&#10024; Зібрати</button>
+    </div>
+    <div class="hidden" id="puzzle-done">
+      <button class="btn" id="btn-after-puzzle">Далі &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Screen 6: Snowfall -->
+  <div class="screen" id="screen-snow">
+    <canvas id="snow-canvas"></canvas>
+    <div class="snow-overlay">
+      <p class="snow-main-text" id="snow-text">Твоя перша справжня данська зима...</p>
+      <p class="snow-sub-text" id="snow-subtext">tap to make it snow</p>
+    </div>
+    <button class="btn snow-btn hidden" id="btn-after-snow">Прочитай послання &rarr;</button>
+  </div>
+
+  <!-- Screen 7: Birthday Message -->
+  <div class="screen" id="screen-message">
+    <canvas id="confetti-canvas"></canvas>
+    <div class="message-scroll" id="message-scroll">
+      <div class="message-body" id="message-body"></div>
+      <div class="message-cake">&#127874;</div>
+      <button class="btn restart-btn" id="btn-restart">&#x21bb; Спочатку</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
