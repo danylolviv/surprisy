@@ -8,12 +8,17 @@ import { createTerrain, terrainOffset } from '../world/terrain';
 import { buildWorld } from '../world/WorldBuilder';
 import { Character } from '../character/Character';
 import { FootprintTrail } from '../character/FootprintTrail';
+import { CheckpointManager } from '../checkpoint/CheckpointManager';
+import { ProgressHUD } from '../ui/ProgressHUD';
+import { HintArrow } from '../ui/HintArrow';
 import type { CityLandmark } from '../world/CityLandmark';
 import { palette } from '../world/palette';
+import { progressStore } from '../main';
 import {
   WORLD_WIDTH,
   GROUND_Y_RATIO,
   EDGE_WARNING_TEXT,
+  CITIES,
   getCityX,
 } from '../world/config';
 
@@ -69,6 +74,15 @@ export class WorldScene extends Container {
   private prevCharX = 0;
   private prevCharY = 0;
 
+  /** Checkpoint system: glows, proximity detection, entry prompts */
+  private checkpointManager!: CheckpointManager;
+
+  /** Progress HUD: 7 photo frames in top-right corner */
+  private progressHUD!: ProgressHUD;
+
+  /** Hint arrow: directional guide toward nearest unvisited checkpoint */
+  private hintArrow!: HintArrow;
+
   /** Reusable Point for screen-to-world coordinate conversion (avoids GC) */
   private tempPoint = new Point();
 
@@ -120,6 +134,46 @@ export class WorldScene extends Container {
     this.snowSystem = new SnowSystem(this.renderer, sw, sh);
     this.addChild(this.snowSystem.container);
 
+    // 5b. Checkpoint system -- glows on landmarks, proximity detection
+    this.checkpointManager = new CheckpointManager(
+      this.worldContainer,
+      this.landmarks,
+      progressStore,
+    );
+    this.checkpointManager.resize(sw, sh);
+
+    // Checkpoint entry callback (stub for Phase 5 mini-games)
+    this.checkpointManager.onEnter = (id: string) => {
+      console.log('[WorldScene] Checkpoint entered:', id);
+      // Phase 5 will replace this with actual mini-game transition
+      // For now, mark as complete and update HUD to demonstrate the flow
+      this.checkpointManager.completeCheckpoint(id, progressStore);
+      this.progressHUD.refresh(progressStore, CITIES.map((c) => c.id));
+      this.hintArrow.resetTimer();
+    };
+
+    // 5c. Progress HUD (viewport space -- top-right corner)
+    this.progressHUD = new ProgressHUD();
+    this.progressHUD.refresh(progressStore, CITIES.map((c) => c.id));
+    this.progressHUD.x = sw - (7 * 34 + 10);
+    this.progressHUD.y = 15;
+    this.addChild(this.progressHUD);
+
+    // 5d. Hint arrow (viewport space)
+    this.hintArrow = new HintArrow();
+    this.hintArrow.resize(sw, sh);
+    this.addChild(this.hintArrow);
+
+    // Listen for hint arrow navigate event -- auto-walk to nearest unvisited checkpoint
+    this.hintArrow.on('navigate', () => {
+      const nearest = this.checkpointManager.getNearestUnvisited(this.character.x);
+      if (nearest) {
+        const targetTerrainY = this.groundBaseY + terrainOffset(nearest.x);
+        const targetY = targetTerrainY + (sh - 10 - targetTerrainY) * 0.3;
+        this.character.setTarget(nearest.x, targetY);
+      }
+    });
+
     // 6. Edge warning text (viewport space, centered, initially hidden)
     this.edgeWarning = new Text({
       text: EDGE_WARNING_TEXT,
@@ -163,6 +217,10 @@ export class WorldScene extends Container {
 
     // Clean up footprint trail
     this.footprintTrail.destroy();
+
+    // Clean up checkpoint system
+    this.checkpointManager.destroy();
+    this.hintArrow.destroy();
 
     await gsap.to(this, { alpha: 0, duration: 0.4, ease: 'power2.in' });
   }
@@ -234,6 +292,18 @@ export class WorldScene extends Container {
         break; // One reaction at a time
       }
     }
+
+    // 8. Checkpoint proximity detection (entry prompt)
+    this.checkpointManager.update(this.character.x, this.character.y);
+
+    // 9. Hint arrow distance-aware timer
+    const nearestUnvisited = this.checkpointManager.getNearestUnvisited(this.character.x);
+    this.hintArrow.update(
+      delta,
+      this.character.x,
+      nearestUnvisited ? nearestUnvisited.x : null,
+      this.character.isMoving,
+    );
   }
 
   resize(width: number, height: number): void {
@@ -251,6 +321,16 @@ export class WorldScene extends Container {
     // Reposition edge warning text
     this.edgeWarning.x = width / 2;
     this.edgeWarning.y = height * 0.15;
+
+    // Update checkpoint system
+    this.checkpointManager.resize(width, height);
+
+    // Reposition progress HUD
+    this.progressHUD.x = width - (7 * 34 + 10);
+    this.progressHUD.y = 15;
+
+    // Update hint arrow
+    this.hintArrow.resize(width, height);
   }
 
   // -- Click-to-move input --
