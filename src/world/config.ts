@@ -43,3 +43,20 @@ export const EDGE_WARNING_TEXT = 'Ей братішуа, полегше, тюю�
 
 /** Distance from landmark center to trigger city name fade-in (px) */
 export const CITY_NAME_REVEAL_DISTANCE = 400;
+
+// -- Checkpoint system constants --
+
+/** Distance in px for checkpoint entry prompt to appear */
+export const CHECKPOINT_PROXIMITY = 250;
+
+/** Multiplier for hide distance to prevent flicker at threshold */
+export const CHECKPOINT_HYSTERESIS = 1.3;
+
+/** Seconds of wandering before hint arrow shows */
+export const HINT_DELAY_SECONDS = 20;
+
+/** Warm gold/amber color for unvisited checkpoint glow */
+export const CHECKPOINT_GLOW_COLOR = 0xffbf40;
+
+/** Cool ice-blue color for completed checkpoint glow (matches palette.iceBlue) */
+export const CHECKPOINT_COMPLETE_COLOR = 0xc0d8e8;
