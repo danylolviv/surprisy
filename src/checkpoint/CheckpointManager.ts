@@ -30,6 +30,7 @@ export class CheckpointManager {
 
   /** Callback fired when a checkpoint's entry prompt is caught. */
   public onEnter?: (id: string) => void;
+  public replayMode = false;
 
   constructor(
     worldContainer: Container,
