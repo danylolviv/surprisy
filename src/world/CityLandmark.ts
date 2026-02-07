@@ -22,7 +22,7 @@ export class CityLandmark extends Container {
 
     // Position the landmark so its base sits on groundY (relative to this container's y).
     // Each landmark is drawn with y=0 at its base, so we just position landmark at groundY.
-    landmark.y = groundY - this.getLandmarkHeight(id);
+    landmark.y = groundY - CityLandmark.getLandmarkHeight(id);
 
     // 2. Name label -- centered above the landmark
     this.nameLabel = new Text({
@@ -66,7 +66,7 @@ export class CityLandmark extends Container {
   }
 
   /** Return the pixel height of a landmark by id (used for positioning). */
-  private getLandmarkHeight(id: string): number {
+  public static getLandmarkHeight(id: string): number {
     switch (id) {
       case 'melitopol': return 90;
       case 'copenhagen': return 100;
