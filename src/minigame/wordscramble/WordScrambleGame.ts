@@ -72,7 +72,10 @@ export class WordScrambleGame extends MiniGameBase {
       const tile = new LetterTile(this.letters[i], TILE_SIZE);
       tile.x = startX + i * (TILE_SIZE + TILE_GAP);
       tile.y = tileY;
-      tile.on('pointertap', () => this.onTileTap(i));
+      tile.on('pointertap', () => {
+        const idx = this.tiles.indexOf(tile);
+        if (idx !== -1) this.onTileTap(idx);
+      });
       this.tiles.push(tile);
       this.addChild(tile);
     }
@@ -130,22 +133,18 @@ export class WordScrambleGame extends MiniGameBase {
     }
   }
 
-  /** Swap letters and animate tile positions. */
+  /** Swap tiles: animate them sliding to each other's positions. */
   private swapTiles(indexA: number, indexB: number): void {
     // Swap in letter array
     [this.letters[indexA], this.letters[indexB]] = [this.letters[indexB], this.letters[indexA]];
 
-    // Update tile text
-    this.tiles[indexA].setLetter(this.letters[indexA]);
-    this.tiles[indexB].setLetter(this.letters[indexB]);
-
-    // Animate positions: swap x coordinates
+    // Animate positions: tiles slide carrying their letters
     const xA = this.tiles[indexA].x;
     const xB = this.tiles[indexB].x;
     this.tiles[indexA].playSwapTo(xB);
     this.tiles[indexB].playSwapTo(xA);
 
-    // Also swap tile references in array so indices stay consistent
+    // Swap tile references so indices match letter array
     [this.tiles[indexA], this.tiles[indexB]] = [this.tiles[indexB], this.tiles[indexA]];
   }
 
