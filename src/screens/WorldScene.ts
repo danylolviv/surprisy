@@ -98,9 +98,9 @@ export class WorldScene extends Container {
     this.character.y = this.groundBaseY + terrainOffset(this.character.x);
     this.worldContainer.addChild(this.character);
 
-    // 4. Camera -- start centered on first city (Melitopol)
+    // 4. Camera -- start centered on character's initial position
     this.camera = new WorldCamera(this.worldContainer, WORLD_WIDTH, sw);
-    this.camera.setCameraX(getCityX(0));
+    this.camera.setCameraX(this.character.x);
 
     // 5. Snow system (viewport space -- on TOP of everything, not in worldContainer)
     this.snowSystem = new SnowSystem(this.renderer, sw, sh);
@@ -154,13 +154,17 @@ export class WorldScene extends Container {
     // 1. Update character movement and animation
     this.character.update(delta, this.groundBaseY, terrainOffset);
 
-    // 2. Update snow
+    // 2. Camera follow with elastic damping + idle breathing sway
+    const breatheOffset = this.camera.updateBreathing(delta, !this.character.isMoving);
+    this.camera.followTarget(this.character.x + breatheOffset, delta);
+
+    // 3. Update snow (viewport-space, order-independent)
     this.snowSystem.update(delta);
 
-    // 3. Update parallax based on camera position
+    // 4. Update parallax based on (now-updated) camera position
     this.parallaxBg.updateScroll(this.camera.centerX);
 
-    // 4. Edge warning fade in/out
+    // 5. Edge warning fade in/out
     const edge = this.camera.isNearEdge();
     if (edge !== null && !this.edgeWarningVisible) {
       this.edgeWarningVisible = true;
@@ -184,7 +188,7 @@ export class WorldScene extends Container {
       });
     }
 
-    // 5. City name proximity checks
+    // 6. City name proximity checks
     for (const landmark of this.landmarks) {
       landmark.checkProximity(this.camera.centerX);
     }
