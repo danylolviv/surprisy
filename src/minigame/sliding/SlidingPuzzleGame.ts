@@ -6,8 +6,8 @@ import { solveBFS, shufflePuzzle } from './puzzleSolver';
 import { palette } from '../../world/palette';
 
 const COLS = 3;
-const ROWS = 2;
-const GOAL = [1, 2, 3, 4, 5, 0];
+const ROWS = 3;
+const GOAL = [1, 2, 3, 4, 5, 6, 7, 8, 0];
 const GOAL_KEY = GOAL.join(',');
 
 /** Fraction of cell size a tile must be dragged to snap into the empty space. */
@@ -16,7 +16,7 @@ const SNAP_THRESHOLD = 0.4;
 /**
  * Sliding Puzzle mini-game for Checkpoint 6 (Roskilde).
  *
- * A deliberately easy 2x3 grid with tiles numbered 1-5 and one empty space.
+ * A 3x3 grid with tiles numbered 1-8 and one empty space.
  * The player drags tiles adjacent to the empty space to slide them.
  * A hint button triggers a BFS solver that highlights the next optimal move.
  *
