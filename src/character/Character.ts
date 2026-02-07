@@ -2,13 +2,14 @@
  * Main chibi character Container.
  * Assembles all body parts from CharacterParts.ts as Graphics children,
  * ordered back-to-front for correct z-layering.
- * Drives movement toward a target X and delegates animation to CharacterAnimator.
+ * Drives 2D movement toward a target (X, Y) on the snow surface
+ * and delegates animation to CharacterAnimator.
  *
  * Public API:
- * - setTarget(worldX): Begin moving toward worldX
- * - update(delta, groundBaseY, terrainOffsetFn): Per-frame update
+ * - setTarget(worldX, worldY): Begin moving toward (worldX, worldY)
+ * - update(delta, groundBaseY, terrainOffsetFn, walkableMaxY): Per-frame update
  * - isMoving: Whether character is currently moving
- * - targetX: Current movement target
+ * - targetX: Current movement target X
  */
 
 import { Container, Graphics } from 'pixi.js';
@@ -36,6 +37,7 @@ const ARRIVAL_THRESHOLD = 2;
 
 export class Character extends Container {
   private _targetX: number;
+  private _targetY: number;
   private _isMoving = false;
 
   // Body part Graphics
@@ -137,6 +139,7 @@ export class Character extends Container {
     // Initial position
     this.x = startX;
     this._targetX = startX;
+    this._targetY = 0; // Set properly on first update via Y clamping
   }
 
   /** Whether the character is currently moving toward a target. */
@@ -150,11 +153,13 @@ export class Character extends Container {
   }
 
   /**
-   * Set movement target X in world coordinates.
+   * Set movement target in world coordinates.
+   * The character moves in 2D on the snow surface.
    * Triggers anticipation -> skipping animation chain.
    */
-  setTarget(worldX: number): void {
+  setTarget(worldX: number, worldY: number): void {
     this._targetX = Math.max(0, Math.min(worldX, WORLD_WIDTH));
+    this._targetY = worldY; // Y clamping happens in update()
 
     if (!this._isMoving) {
       // Start moving from idle
@@ -165,21 +170,30 @@ export class Character extends Container {
   }
 
   /**
-   * Per-frame update: move toward target, update animation, set ground position.
+   * Per-frame update: move toward target in 2D on the snow surface,
+   * update animation, clamp Y to walkable snow area.
    * @param delta - Normalized frame delta (1.0 = 1/60s at 60fps)
    * @param groundBaseY - Base ground Y in screen coordinates
    * @param terrainOffsetFn - Function returning terrain height offset at given world X
+   * @param walkableMaxY - Maximum Y the character can walk to (bottom of snow area)
    */
-  update(delta: number, groundBaseY: number, terrainOffsetFn: (x: number) => number): void {
+  update(
+    delta: number,
+    groundBaseY: number,
+    terrainOffsetFn: (x: number) => number,
+    walkableMaxY: number,
+  ): void {
     let step = 0;
 
     if (this._isMoving) {
       const dx = this._targetX - this.x;
-      const distance = Math.abs(dx);
+      const dy = this._targetY - this.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
 
       if (distance < ARRIVAL_THRESHOLD) {
         // Arrived
         this.x = this._targetX;
+        this.y = this._targetY;
         this._isMoving = false;
         if (this.animator.state === 'skipping') {
           this.animator.setState('arriving');
@@ -193,21 +207,30 @@ export class Character extends Container {
         // Don't overshoot
         step = Math.min(step, distance);
 
-        // Apply direction
-        const direction = Math.sign(dx);
-        this.x += direction * step;
+        // Normalize direction and apply movement
+        const nx = dx / distance;
+        const ny = dy / distance;
+        this.x += nx * step;
+        this.y += ny * step;
 
-        // Flip character to face movement direction
-        // scale.x positive = facing right (default), negative = facing left
-        this.scale.x = direction >= 0 ? 1 : -1;
+        // Flip character based on horizontal direction only
+        if (Math.abs(dx) > 0.5) {
+          this.scale.x = dx >= 0 ? 1 : -1;
+        }
       }
 
-      // Clamp to world bounds
+      // Clamp X to world bounds
       this.x = Math.max(0, Math.min(this.x, WORLD_WIDTH));
     }
 
-    // Set Y position based on terrain
-    this.y = groundBaseY + terrainOffsetFn(this.x);
+    // Clamp Y to walkable snow area: terrain surface (top) to walkableMaxY (bottom)
+    const terrainY = groundBaseY + terrainOffsetFn(this.x);
+    this.y = Math.max(terrainY, Math.min(this.y, walkableMaxY));
+
+    // Sync target Y when idle so next movement starts from current position
+    if (!this._isMoving) {
+      this._targetY = this.y;
+    }
 
     // Update animation
     this.animator.update(delta, step);

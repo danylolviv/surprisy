@@ -65,8 +65,9 @@ export class WorldScene extends Container {
   /** Boot-print footprints that trail behind the character */
   private footprintTrail!: FootprintTrail;
 
-  /** Previous character X for computing per-frame step distance */
+  /** Previous character position for computing per-frame step distance */
   private prevCharX = 0;
+  private prevCharY = 0;
 
   /** Reusable Point for screen-to-world coordinate conversion (avoids GC) */
   private tempPoint = new Point();
@@ -105,6 +106,7 @@ export class WorldScene extends Container {
     this.character.y = this.groundBaseY + terrainOffset(this.character.x);
     this.worldContainer.addChild(this.character);
     this.prevCharX = this.character.x;
+    this.prevCharY = this.character.y;
 
     // 3d. Footprint trail (world space, behind character)
     this.footprintTrail = new FootprintTrail(this.worldContainer);
@@ -165,12 +167,15 @@ export class WorldScene extends Container {
   }
 
   update(delta: number): void {
-    // 1. Update character movement and animation
-    this.character.update(delta, this.groundBaseY, terrainOffset);
+    // 1. Update character movement and animation (2D on snow surface)
+    this.character.update(delta, this.groundBaseY, terrainOffset, this.screenHeight - 10);
 
-    // 2. Footprint trail -- compute step distance from position delta
-    const stepDistance = Math.abs(this.character.x - this.prevCharX);
+    // 2. Footprint trail -- compute 2D step distance from position delta
+    const dxStep = this.character.x - this.prevCharX;
+    const dyStep = this.character.y - this.prevCharY;
+    const stepDistance = Math.sqrt(dxStep * dxStep + dyStep * dyStep);
     this.prevCharX = this.character.x;
+    this.prevCharY = this.character.y;
     this.footprintTrail.update(
       this.character.x,
       this.character.y,
@@ -255,6 +260,6 @@ export class WorldScene extends Container {
    */
   private onTapToMove(e: { global: { x: number; y: number } }): void {
     const worldPos = this.worldContainer.toLocal(e.global, undefined, this.tempPoint);
-    this.character.setTarget(worldPos.x);
+    this.character.setTarget(worldPos.x, worldPos.y);
   }
 }
