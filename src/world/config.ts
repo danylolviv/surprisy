@@ -6,8 +6,8 @@
 /** Reference screen width for spacing calculations */
 export const SCREEN_WIDTH_ESTIMATE = 1200;
 
-/** Distance between adjacent cities (~4.5 screen widths) */
-export const CITY_SPACING = SCREEN_WIDTH_ESTIMATE * 4.5; // 5400px
+/** Distance between adjacent cities (~2.25 screen widths) */
+export const CITY_SPACING = SCREEN_WIDTH_ESTIMATE * 2.25; // 2700px
 
 /** Padding before first city and after last city */
 export const EDGE_PADDING = SCREEN_WIDTH_ESTIMATE * 1.5; // 1800px
