@@ -11,6 +11,7 @@ import { FootprintTrail } from '../character/FootprintTrail';
 import { CheckpointManager } from '../checkpoint/CheckpointManager';
 import { ProgressHUD } from '../ui/ProgressHUD';
 import { HintArrow } from '../ui/HintArrow';
+import { MiniGameManager } from '../minigame/MiniGameManager';
 import type { CityLandmark } from '../world/CityLandmark';
 import { palette } from '../world/palette';
 import { progressStore } from '../main';
@@ -83,6 +84,9 @@ export class WorldScene extends Container {
   /** Hint arrow: directional guide toward nearest unvisited checkpoint */
   private hintArrow!: HintArrow;
 
+  /** Mini-game lifecycle orchestrator (overlay on WorldScene) */
+  private miniGameManager!: MiniGameManager;
+
   /** Reusable Point for screen-to-world coordinate conversion (avoids GC) */
   private tempPoint = new Point();
 
@@ -142,14 +146,9 @@ export class WorldScene extends Container {
     );
     this.checkpointManager.resize(sw, sh);
 
-    // Checkpoint entry callback (stub for Phase 5 mini-games)
+    // Checkpoint entry launches mini-game via MiniGameManager
     this.checkpointManager.onEnter = (id: string) => {
-      console.log('[WorldScene] Checkpoint entered:', id);
-      // Phase 5 will replace this with actual mini-game transition
-      // For now, mark as complete and update HUD to demonstrate the flow
-      this.checkpointManager.completeCheckpoint(id, progressStore);
-      this.progressHUD.refresh(progressStore, CITIES.map((c) => c.id));
-      this.hintArrow.resetTimer();
+      this.miniGameManager.startGame(id);
     };
 
     // 5c. Progress HUD (viewport space -- top-right corner)
@@ -173,6 +172,22 @@ export class WorldScene extends Container {
         this.character.setTarget(nearest.x, targetY);
       }
     });
+
+    // 5e. Mini-game manager (viewport-space overlay)
+    this.miniGameManager = new MiniGameManager(this, sw, sh);
+    this.miniGameManager.onPause = () => {
+      this.checkpointManager.setPaused(true);
+      this.hintArrow.setPaused(true);
+    };
+    this.miniGameManager.onResume = () => {
+      this.checkpointManager.setPaused(false);
+      this.hintArrow.setPaused(false);
+    };
+    this.miniGameManager.onComplete = (id: string) => {
+      this.checkpointManager.completeCheckpoint(id, progressStore);
+      this.progressHUD.refresh(progressStore, CITIES.map((c) => c.id));
+      this.hintArrow.resetTimer();
+    };
 
     // 6. Edge warning text (viewport space, centered, initially hidden)
     this.edgeWarning = new Text({
@@ -218,9 +233,10 @@ export class WorldScene extends Container {
     // Clean up footprint trail
     this.footprintTrail.destroy();
 
-    // Clean up checkpoint system
+    // Clean up checkpoint system and mini-game
     this.checkpointManager.destroy();
     this.hintArrow.destroy();
+    this.miniGameManager.destroy();
 
     await gsap.to(this, { alpha: 0, duration: 0.4, ease: 'power2.in' });
   }
@@ -304,6 +320,9 @@ export class WorldScene extends Container {
       nearestUnvisited ? nearestUnvisited.x : null,
       this.character.isMoving,
     );
+
+    // 10. Mini-game update (forwarded to active game if any)
+    this.miniGameManager.update(delta);
   }
 
   resize(width: number, height: number): void {
@@ -331,6 +350,9 @@ export class WorldScene extends Container {
 
     // Update hint arrow
     this.hintArrow.resize(width, height);
+
+    // Update mini-game manager
+    this.miniGameManager.resize(width, height);
   }
 
   // -- Click-to-move input --
