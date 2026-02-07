@@ -12,7 +12,7 @@ const TARGET_PROGRESS = 35;
 /** Frames between spawns. */
 const SPAWN_INTERVAL = 45;
 /** Base float speed (pixels per frame at 60fps). */
-const BASE_FLOAT_SPEED = 1.2;
+const BASE_FLOAT_SPEED = 24;
 
 /**
  * Weighted size distribution for spawning:

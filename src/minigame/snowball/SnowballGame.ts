@@ -11,13 +11,13 @@ const ITEMS_TO_WIN = 20;
 /** Size of the object pool (max simultaneous items). */
 const POOL_SIZE = 15;
 /** Starting fall speed (pixels per frame at 60fps). */
-const INITIAL_FALL_SPEED = 1.5;
+const INITIAL_FALL_SPEED = 30;
 /** Maximum fall speed at full difficulty ramp. */
-const MAX_FALL_SPEED = 2.5;
+const MAX_FALL_SPEED = 50;
 /** Starting spawn interval (frames between spawns). */
-const INITIAL_SPAWN_INTERVAL = 50;
+const INITIAL_SPAWN_INTERVAL = 20;
 /** Minimum spawn interval at full difficulty ramp. */
-const MIN_SPAWN_INTERVAL = 30;
+const MIN_SPAWN_INTERVAL = 10;
 
 /** Available item types for random selection. */
 const ITEM_TYPES: FallingItemType[] = ['snowball', 'snowflake', 'star', 'candycane'];
