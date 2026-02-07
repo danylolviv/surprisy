@@ -310,7 +310,7 @@ export class WorldScene extends Container {
     }
 
     // 8. Checkpoint proximity detection (entry prompt)
-    this.checkpointManager.update(this.character.x, this.character.y);
+    this.checkpointManager.update(this.character.x, this.character.y, this.camera.centerX);
 
     // 9. Hint arrow distance-aware timer
     const nearestUnvisited = this.checkpointManager.getNearestUnvisited(this.character.x);

@@ -61,4 +61,27 @@ export let progressStore: ProgressStore;
     progressStore.completedCount,
     'checkpoints completed.',
   );
+
+  // Dev/test reset button
+  const resetBtn = document.createElement('button');
+  resetBtn.textContent = 'Reset Progress';
+  Object.assign(resetBtn.style, {
+    position: 'fixed',
+    bottom: '10px',
+    left: '10px',
+    zIndex: '9999',
+    padding: '6px 12px',
+    fontSize: '12px',
+    opacity: '0.6',
+    cursor: 'pointer',
+    background: '#333',
+    color: '#fff',
+    border: '1px solid #666',
+    borderRadius: '4px',
+  });
+  resetBtn.addEventListener('click', () => {
+    progressStore.reset();
+    location.reload();
+  });
+  document.body.appendChild(resetBtn);
 })();

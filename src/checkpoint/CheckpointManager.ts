@@ -76,8 +76,13 @@ export class CheckpointManager {
    * Per-frame update: check character proximity to all unvisited checkpoints.
    * Shows an evasive EntryPrompt when within range, removes it when out of range.
    */
-  update(characterX: number, characterY: number): void {
+  update(characterX: number, characterY: number, cameraX?: number): void {
     if (this.paused) return;
+
+    // Compute visible viewport bounds in world space
+    const camX = cameraX ?? characterX;
+    const vpMinX = camX - this.screenWidth / 2;
+    const vpMaxX = camX + this.screenWidth / 2;
 
     for (const cp of this.checkpoints) {
       if (cp.completed) continue;
@@ -87,7 +92,7 @@ export class CheckpointManager {
       // Show prompt when character enters proximity range
       if (dist < CHECKPOINT_PROXIMITY && !this.activePrompt) {
         const prompt = new EntryPrompt();
-        prompt.setBounds(this.screenWidth, this.screenHeight);
+        prompt.setViewportBounds(vpMinX, 0, vpMaxX, this.screenHeight);
 
         // Position above the character in world space
         prompt.x = cp.worldX;
@@ -149,10 +154,6 @@ export class CheckpointManager {
   resize(screenWidth: number, screenHeight: number): void {
     this.screenWidth = screenWidth;
     this.screenHeight = screenHeight;
-
-    if (this.activePrompt) {
-      this.activePrompt.setBounds(screenWidth, screenHeight);
-    }
   }
 
   /** Pause or resume proximity detection (e.g. during mini-game). */

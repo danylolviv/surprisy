@@ -9,10 +9,12 @@ import { palette } from '../world/palette';
  */
 export class EntryPrompt extends Container {
   private tapCount = 0;
-  private readonly EVADE_COUNT = 2;
+  private readonly EVADE_COUNT = 1;
   private caught = false;
-  private screenWidth = 800;
-  private screenHeight = 600;
+  private boundsMinX = 0;
+  private boundsMaxX = 800;
+  private boundsMinY = 40;
+  private boundsMaxY = 560;
   private bobbingTween: gsap.core.Tween | null = null;
 
   constructor() {
@@ -57,10 +59,12 @@ export class EntryPrompt extends Container {
     });
   }
 
-  /** Set screen dimensions for bounds clamping during evasion. */
-  setBounds(w: number, h: number): void {
-    this.screenWidth = w;
-    this.screenHeight = h;
+  /** Set world-space viewport bounds for evasion clamping. */
+  setViewportBounds(minX: number, minY: number, maxX: number, maxY: number): void {
+    this.boundsMinX = minX;
+    this.boundsMaxX = maxX;
+    this.boundsMinY = minY;
+    this.boundsMaxY = maxY;
   }
 
   private onTap(): void {
@@ -82,9 +86,9 @@ export class EntryPrompt extends Container {
     let newX = this.x + Math.cos(angle) * distance;
     let newY = this.y + Math.sin(angle) * distance;
 
-    // Clamp to screen bounds with padding
-    newX = Math.max(40, Math.min(this.screenWidth - 40, newX));
-    newY = Math.max(40, Math.min(this.screenHeight - 40, newY));
+    // Clamp to visible viewport bounds with padding
+    newX = Math.max(this.boundsMinX + 40, Math.min(this.boundsMaxX - 40, newX));
+    newY = Math.max(this.boundsMinY + 40, Math.min(this.boundsMaxY - 40, newY));
 
     gsap.to(this, {
       x: newX,
