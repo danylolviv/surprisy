@@ -2,7 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
 import { MiniGameBase } from './MiniGameBase';
 import { InstructionOverlay } from './InstructionOverlay';
-import { PhotoRevealStub } from './PhotoRevealStub';
+import { PhotoReveal } from './PhotoReveal';
 import { createGameForCheckpoint } from './gameRegistry';
 
 /**
@@ -15,7 +15,7 @@ import { createGameForCheckpoint } from './gameRegistry';
  * 2. Game container created and setup() called
  * 3. Instruction overlay shown briefly
  * 4. Game plays until it emits 'complete'
- * 5. PhotoRevealStub shown with tap-to-dismiss
+ * 5. PhotoReveal shown with tap-to-dismiss
  * 6. Dimmer fades out, world systems resume, checkpoint marked complete
  */
 export class MiniGameManager {
@@ -27,7 +27,7 @@ export class MiniGameManager {
   private currentGame: MiniGameBase | null = null;
   private dimmer: Graphics | null = null;
   private instructionOverlay: InstructionOverlay | null = null;
-  private revealStub: PhotoRevealStub | null = null;
+  private reveal: PhotoReveal | null = null;
 
   /** Called when mini-game starts -- pause world systems. */
   public onPause: () => void = () => {};
@@ -98,14 +98,12 @@ export class MiniGameManager {
       this.instructionOverlay = null;
     }
 
-    // Show photo reveal stub
-    this.revealStub = new PhotoRevealStub();
-    this.revealStub.x = this.screenWidth / 2;
-    this.revealStub.y = this.screenHeight / 2;
-    this.parentContainer.addChild(this.revealStub);
-    this.revealStub.show();
+    // Show photo reveal
+    this.reveal = new PhotoReveal(id, this.screenWidth, this.screenHeight);
+    this.parentContainer.addChild(this.reveal);
+    this.reveal.show(); // async -- loads photo then animates
 
-    this.revealStub.on('dismiss', () => this.exitToWorld(id));
+    this.reveal.on('dismiss', () => this.exitToWorld(id));
   }
 
   /** Return to world: fade out dimmer, clean up, fire callbacks. */
@@ -126,11 +124,11 @@ export class MiniGameManager {
       });
     }
 
-    // Remove reveal stub
-    if (this.revealStub) {
-      this.parentContainer.removeChild(this.revealStub);
-      this.revealStub.destroy();
-      this.revealStub = null;
+    // Remove photo reveal
+    if (this.reveal) {
+      this.parentContainer.removeChild(this.reveal);
+      this.reveal.destroy();
+      this.reveal = null;
     }
 
     this.active = false;
@@ -164,6 +162,10 @@ export class MiniGameManager {
     if (this.currentGame) {
       this.currentGame.onResize(width, height);
     }
+
+    if (this.reveal) {
+      this.reveal.resize(width, height);
+    }
   }
 
   /** Clean up everything. */
@@ -178,10 +180,10 @@ export class MiniGameManager {
       this.instructionOverlay.destroy();
       this.instructionOverlay = null;
     }
-    if (this.revealStub) {
-      this.parentContainer.removeChild(this.revealStub);
-      this.revealStub.destroy();
-      this.revealStub = null;
+    if (this.reveal) {
+      this.parentContainer.removeChild(this.reveal);
+      this.reveal.destroy();
+      this.reveal = null;
     }
     if (this.dimmer) {
       gsap.killTweensOf(this.dimmer);
