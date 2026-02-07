@@ -5,6 +5,7 @@ import { JigsawGame } from './jigsaw/JigsawGame';
 import { MemoryGame } from './memory/MemoryGame';
 import { SnowballGame } from './snowball/SnowballGame';
 import { SnowGlobeGame } from './snowglobe/SnowGlobeGame';
+import { WordScrambleGame } from './wordscramble/WordScrambleGame';
 
 /**
  * Placeholder mini-game that auto-completes after 1 second.
@@ -62,7 +63,7 @@ const gameMap: Record<string, new (id: string) => MiniGameBase> = {
   copenhagen: MemoryGame,
   aarhus: SnowballGame,
   odense: SnowGlobeGame,
-  aalborg: PlaceholderGame,
+  aalborg: WordScrambleGame,
   roskilde: PlaceholderGame,
   esbjerg: PlaceholderGame,
 };
