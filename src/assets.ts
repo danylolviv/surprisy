@@ -6,8 +6,16 @@ const manifest = {
     {
       name: 'preload',
       assets: [
-        // Fonts and essential UI assets go here
-        // Empty for Phase 1 -- populated in later phases
+        {
+          alias: 'CormorantGaramond-Regular',
+          src: `${import.meta.env.BASE_URL}fonts/CormorantGaramond-Regular.woff2`,
+          data: { family: 'Cormorant Garamond' },
+        },
+        {
+          alias: 'CormorantGaramond-SemiBold',
+          src: `${import.meta.env.BASE_URL}fonts/CormorantGaramond-SemiBold.woff2`,
+          data: { family: 'Cormorant Garamond', weight: '600' },
+        },
       ],
     },
   ],

@@ -1,5 +1,6 @@
 import { ParticleContainer, Particle, Graphics, Texture } from 'pixi.js';
 import type { Renderer } from 'pixi.js';
+import gsap from 'gsap';
 
 /**
  * Internal tracking data for each snow particle.
@@ -54,6 +55,9 @@ export class SnowSystem {
 
   /** Shared snow texture (kept for cleanup) */
   private snowTexture: Texture;
+
+  /** Whether the system has been stopped (no updates after fade completes). */
+  private stopped = false;
 
   /**
    * @param renderer - PixiJS Renderer, used to generate the snow texture
@@ -121,6 +125,7 @@ export class SnowSystem {
    * @param delta - Frame time in normalized units (1 = one frame at 60fps)
    */
   update(delta: number): void {
+    if (this.stopped) return;
     for (let i = 0; i < this.particles.length; i++) {
       const sp = this.particles[i];
       const p = sp.particle;
@@ -145,6 +150,22 @@ export class SnowSystem {
         p.x = -10;
       }
     }
+  }
+
+  /**
+   * Gracefully fade out snow over the given duration (seconds).
+   * After fade completes, stops updating particles.
+   */
+  fadeOut(duration: number = 2): void {
+    if (this.stopped) return;
+    gsap.to(this.container, {
+      alpha: 0,
+      duration,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        this.stopped = true;
+      },
+    });
   }
 
   /**
