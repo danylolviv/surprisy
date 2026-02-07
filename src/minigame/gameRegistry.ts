@@ -1,6 +1,8 @@
 import { Text } from 'pixi.js';
 import { MiniGameBase } from './MiniGameBase';
 import { palette } from '../world/palette';
+import { JigsawGame } from './jigsaw/JigsawGame';
+import { MemoryGame } from './memory/MemoryGame';
 
 /**
  * Placeholder mini-game that auto-completes after 1 second.
@@ -54,8 +56,8 @@ class PlaceholderGame extends MiniGameBase {
  * Plans 02-04 will replace entries with real game classes.
  */
 const gameMap: Record<string, new (id: string) => MiniGameBase> = {
-  melitopol: PlaceholderGame,
-  copenhagen: PlaceholderGame,
+  melitopol: JigsawGame,
+  copenhagen: MemoryGame,
   aarhus: PlaceholderGame,
   odense: PlaceholderGame,
   aalborg: PlaceholderGame,
