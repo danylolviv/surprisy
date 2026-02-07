@@ -4,6 +4,7 @@ import { PixiPlugin } from 'gsap/PixiPlugin';
 import * as PIXI from 'pixi.js';
 import { Navigation } from './navigation';
 import { LoadingScreen } from './screens/LoadingScreen';
+import { WorldScene } from './screens/WorldScene';
 import { ProgressStore } from './core/ProgressStore';
 import { initAssets, loadBundle } from './assets';
 
@@ -45,11 +46,18 @@ export let progressStore: ProgressStore;
     loadingScreen.updateProgress(progress);
   });
 
-  // 5. Loading complete -- for Phase 1, just hold the loading screen
+  // 5. Loading complete -- brief pause to show completion, then transition
   loadingScreen.updateProgress(1);
 
+  // Let the user see the completed loading indicator briefly
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  // 6. Transition to the main world scene
+  const worldScene = new WorldScene(app.renderer);
+  await navigation.showScreen(worldScene);
+
   console.log(
-    '[Surprisy] App ready. Progress:',
+    '[Surprisy] World loaded. Progress:',
     progressStore.completedCount,
     'checkpoints completed.',
   );
