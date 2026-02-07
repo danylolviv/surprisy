@@ -53,9 +53,11 @@ export class Navigation {
     try {
       // Hide and destroy the current screen if one exists
       if (this.currentScreen) {
-        await this.hideScreen(this.currentScreen);
-        this.app.stage.removeChild(this.currentScreen);
-        this.currentScreen.destroy({ children: true });
+        const oldScreen = this.currentScreen;
+        this.currentScreen = undefined;
+        await this.hideScreen(oldScreen);
+        this.app.stage.removeChild(oldScreen);
+        oldScreen.destroy({ children: true });
       }
 
       // Prepare the new screen
@@ -65,6 +67,9 @@ export class Navigation {
       // Notify of current dimensions
       const { width, height } = this.app.screen;
       screen.resize?.(width, height);
+
+      // Set as current screen before show so ticker delivers update() during animation
+      this.currentScreen = screen;
 
       // Animate in: use screen's custom show() or default fade
       screen.alpha = 0;
@@ -77,8 +82,6 @@ export class Navigation {
           ease: 'power2.out',
         });
       }
-
-      this.currentScreen = screen;
     } finally {
       this.isTransitioning = false;
     }
