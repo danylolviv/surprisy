@@ -2,7 +2,7 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/surprisy/',
+  base: '/',
   build: {
     outDir: 'dist',
     assetsInlineLimit: 0,
