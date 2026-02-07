@@ -1,11 +1,12 @@
-import { Container, Text } from 'pixi.js';
+import { Container, Point, Text } from 'pixi.js';
 import type { Renderer } from 'pixi.js';
 import gsap from 'gsap';
 import { ParallaxBackground } from '../world/ParallaxBackground';
 import { WorldCamera } from '../world/WorldCamera';
 import { SnowSystem } from '../world/SnowSystem';
-import { createTerrain } from '../world/terrain';
+import { createTerrain, terrainOffset } from '../world/terrain';
 import { buildWorld } from '../world/WorldBuilder';
+import { Character } from '../character/Character';
 import type { CityLandmark } from '../world/CityLandmark';
 import { palette } from '../world/palette';
 import {
@@ -15,18 +16,15 @@ import {
   getCityX,
 } from '../world/config';
 
-/** Scroll speed in pixels per frame when holding arrow keys */
-const SCROLL_SPEED = 6;
-
 /**
- * The main game screen -- a scrollable winter world with parallax sky,
- * falling snow, rolling terrain, and camera-controlled viewport.
+ * The main game screen -- a winter world with parallax sky,
+ * falling snow, rolling terrain, and a player-controlled character.
+ *
+ * The player clicks/taps anywhere on screen and the character
+ * skips toward that world position, following rolling terrain hills.
  *
  * Implements the AppScreen lifecycle (prepare, show, hide, update, resize).
  * After loading, Navigation transitions here from LoadingScreen.
- *
- * Temporary keyboard (arrow keys) and touch/mouse drag input is wired for
- * scrolling. This will be replaced by character movement in Phase 3.
  */
 export class WorldScene extends Container {
   /** PixiJS renderer reference for subsystem creation */
@@ -35,7 +33,7 @@ export class WorldScene extends Container {
   /** Parallax sky/mountain/hill layers behind the world */
   private parallaxBg!: ParallaxBackground;
 
-  /** Scrollable container holding all world-space objects (terrain, etc.) */
+  /** Scrollable container holding all world-space objects (terrain, character, etc.) */
   private worldContainer!: Container;
 
   /** Camera controls worldContainer offset and edge clamping */
@@ -57,22 +55,18 @@ export class WorldScene extends Container {
   private screenWidth = 800;
   private screenHeight = 600;
 
-  // -- Temporary scroll input state --
-  private keysHeld = { left: false, right: false };
-  private isDragging = false;
-  private dragLastX = 0;
+  /** Player-controlled character */
+  private character!: Character;
 
-  /** Bound event handlers for cleanup */
-  private boundKeyDown: (e: KeyboardEvent) => void;
-  private boundKeyUp: (e: KeyboardEvent) => void;
+  /** Base ground Y position (recalculated on resize) */
+  private groundBaseY = 0;
+
+  /** Reusable Point for screen-to-world coordinate conversion (avoids GC) */
+  private tempPoint = new Point();
 
   constructor(renderer: Renderer) {
     super();
     this.renderer = renderer;
-
-    // Bind keyboard handlers for later cleanup
-    this.boundKeyDown = this.onKeyDown.bind(this);
-    this.boundKeyUp = this.onKeyUp.bind(this);
   }
 
   // -- AppScreen lifecycle --
@@ -90,13 +84,19 @@ export class WorldScene extends Container {
     this.addChild(this.worldContainer);
 
     // 3. Terrain
-    const groundBaseY = sh * GROUND_Y_RATIO;
-    const terrain = createTerrain(WORLD_WIDTH, groundBaseY, sh);
+    this.groundBaseY = sh * GROUND_Y_RATIO;
+    const terrain = createTerrain(WORLD_WIDTH, this.groundBaseY, sh);
     this.worldContainer.addChild(terrain);
 
     // 3b. City landmarks and between-city details
-    const { landmarks } = buildWorld(this.worldContainer, groundBaseY);
+    const { landmarks } = buildWorld(this.worldContainer, this.groundBaseY);
     this.landmarks = landmarks;
+
+    // 3c. Character -- placed on terrain at first city (Melitopol)
+    this.character = new Character();
+    this.character.x = getCityX(0);
+    this.character.y = this.groundBaseY + terrainOffset(this.character.x);
+    this.worldContainer.addChild(this.character);
 
     // 4. Camera -- start centered on first city (Melitopol)
     this.camera = new WorldCamera(this.worldContainer, WORLD_WIDTH, sw);
@@ -129,8 +129,10 @@ export class WorldScene extends Container {
     this.edgeWarning.visible = false;
     this.addChild(this.edgeWarning);
 
-    // 7. Set up temporary scroll input
-    this.setupScrollInput();
+    // 7. Set up click-to-move input
+    this.eventMode = 'static';
+    this.hitArea = { contains: () => true };
+    this.on('pointertap', this.onTapToMove, this);
   }
 
   async show(): Promise<void> {
@@ -142,20 +144,15 @@ export class WorldScene extends Container {
     gsap.killTweensOf(this);
     gsap.killTweensOf(this.edgeWarning);
 
-    // Remove input listeners
-    this.teardownScrollInput();
+    // Remove click-to-move input
+    this.off('pointertap', this.onTapToMove, this);
 
     await gsap.to(this, { alpha: 0, duration: 0.4, ease: 'power2.in' });
   }
 
   update(delta: number): void {
-    // 1. Process keyboard scroll
-    if (this.keysHeld.left) {
-      this.camera.setCameraX(this.camera.centerX - SCROLL_SPEED * delta);
-    }
-    if (this.keysHeld.right) {
-      this.camera.setCameraX(this.camera.centerX + SCROLL_SPEED * delta);
-    }
+    // 1. Update character movement and animation
+    this.character.update(delta, this.groundBaseY, terrainOffset);
 
     // 2. Update snow
     this.snowSystem.update(delta);
@@ -197,6 +194,9 @@ export class WorldScene extends Container {
     this.screenWidth = width;
     this.screenHeight = height;
 
+    // Recalculate ground base Y
+    this.groundBaseY = height * GROUND_Y_RATIO;
+
     // Update subsystems
     this.parallaxBg.resize(width, height);
     this.snowSystem.resize(width, height);
@@ -207,56 +207,14 @@ export class WorldScene extends Container {
     this.edgeWarning.y = height * 0.15;
   }
 
-  // -- Temporary scroll input (replaced by character movement in Phase 3) --
+  // -- Click-to-move input --
 
-  private setupScrollInput(): void {
-    // Keyboard
-    window.addEventListener('keydown', this.boundKeyDown);
-    window.addEventListener('keyup', this.boundKeyUp);
-
-    // Touch/mouse drag
-    this.eventMode = 'static';
-    this.hitArea = { contains: () => true };
-    this.on('pointerdown', this.onPointerDown, this);
-    this.on('pointermove', this.onPointerMove, this);
-    this.on('pointerup', this.onPointerUp, this);
-    this.on('pointerupoutside', this.onPointerUp, this);
-  }
-
-  private teardownScrollInput(): void {
-    window.removeEventListener('keydown', this.boundKeyDown);
-    window.removeEventListener('keyup', this.boundKeyUp);
-
-    this.off('pointerdown', this.onPointerDown, this);
-    this.off('pointermove', this.onPointerMove, this);
-    this.off('pointerup', this.onPointerUp, this);
-    this.off('pointerupoutside', this.onPointerUp, this);
-  }
-
-  private onKeyDown(e: KeyboardEvent): void {
-    if (e.key === 'ArrowLeft' || e.key === 'a') this.keysHeld.left = true;
-    if (e.key === 'ArrowRight' || e.key === 'd') this.keysHeld.right = true;
-  }
-
-  private onKeyUp(e: KeyboardEvent): void {
-    if (e.key === 'ArrowLeft' || e.key === 'a') this.keysHeld.left = false;
-    if (e.key === 'ArrowRight' || e.key === 'd') this.keysHeld.right = false;
-  }
-
-  private onPointerDown(e: { global: { x: number } }): void {
-    this.isDragging = true;
-    this.dragLastX = e.global.x;
-  }
-
-  private onPointerMove(e: { global: { x: number } }): void {
-    if (!this.isDragging) return;
-    const dx = e.global.x - this.dragLastX;
-    this.dragLastX = e.global.x;
-    // Drag left = move camera right (world scrolls left)
-    this.camera.setCameraX(this.camera.centerX - dx);
-  }
-
-  private onPointerUp(): void {
-    this.isDragging = false;
+  /**
+   * Handle click/tap: convert screen position to world coordinates
+   * and set the character's movement target.
+   */
+  private onTapToMove(e: { global: { x: number; y: number } }): void {
+    const worldPos = this.worldContainer.toLocal(e.global, undefined, this.tempPoint);
+    this.character.setTarget(worldPos.x);
   }
 }
