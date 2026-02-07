@@ -4,6 +4,7 @@ import { palette } from '../world/palette';
 import { JigsawGame } from './jigsaw/JigsawGame';
 import { MemoryGame } from './memory/MemoryGame';
 import { SnowballGame } from './snowball/SnowballGame';
+import { SnowGlobeGame } from './snowglobe/SnowGlobeGame';
 
 /**
  * Placeholder mini-game that auto-completes after 1 second.
@@ -60,7 +61,7 @@ const gameMap: Record<string, new (id: string) => MiniGameBase> = {
   melitopol: JigsawGame,
   copenhagen: MemoryGame,
   aarhus: SnowballGame,
-  odense: PlaceholderGame,
+  odense: SnowGlobeGame,
   aalborg: PlaceholderGame,
   roskilde: PlaceholderGame,
   esbjerg: PlaceholderGame,
