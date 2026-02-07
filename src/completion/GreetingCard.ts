@@ -31,12 +31,14 @@ export class GreetingCard extends Container {
     this.screenWidth = screenWidth;
     this.screenHeight = screenHeight;
 
+    // Make GreetingCard itself the interactive target (blocks events to world behind)
+    this.eventMode = 'static';
+    this.hitArea = { contains: () => true };
+
     // --- Dimmer: full-screen semi-transparent overlay ---
     this.dimmer = new Graphics();
     this.dimmer.rect(0, 0, screenWidth, screenHeight);
     this.dimmer.fill({ color: 0x000000, alpha: 0.5 });
-    this.dimmer.eventMode = 'static';
-    this.dimmer.hitArea = { contains: () => true };
     this.addChild(this.dimmer);
 
     // --- Card body: centered cream rect ---
@@ -317,13 +319,13 @@ export class GreetingCard extends Container {
         ease: 'sine.inOut',
       });
 
-      // Enable tap-to-dismiss on dimmer
-      this.dimmer.on('pointertap', this.onDismissTap, this);
+      // Enable tap-to-dismiss on the card itself
+      this.on('pointertap', this.onDismissTap);
     });
   }
 
   private onDismissTap = (): void => {
-    this.dimmer.off('pointertap', this.onDismissTap, this);
+    this.off('pointertap', this.onDismissTap);
     this.emit('dismiss');
   };
 }

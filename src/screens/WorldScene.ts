@@ -189,6 +189,9 @@ export class WorldScene extends Container {
     };
     this.miniGameManager.onComplete = (id: string) => {
       this.checkpointManager.completeCheckpoint(id, progressStore);
+      // Show photo thumbnail for the freshly completed checkpoint (before refresh, which only shows gold fill)
+      const cityIndex = CITIES.findIndex((c) => c.id === id);
+      if (cityIndex >= 0) this.progressHUD.markCompleted(cityIndex, id);
       this.progressHUD.refresh(progressStore, CITIES.map((c) => c.id));
       this.hintArrow.resetTimer();
       this.completionManager.checkCompletion();

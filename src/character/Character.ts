@@ -35,6 +35,9 @@ const DECEL_DISTANCE = 50;
 /** Snap-to-target threshold (px) */
 const ARRIVAL_THRESHOLD = 2;
 
+/** Visual scale multiplier for the character sprite */
+const CHARACTER_SCALE = 2.5;
+
 export class Character extends Container {
   private _targetX: number;
   private _targetY: number;
@@ -136,7 +139,8 @@ export class Character extends Container {
       headphones: this.headphonesGfx,
     });
 
-    // Initial position
+    // Initial scale and position
+    this.scale.set(CHARACTER_SCALE);
     this.x = startX;
     this._targetX = startX;
     this._targetY = 0; // Set properly on first update via Y clamping
@@ -215,7 +219,7 @@ export class Character extends Container {
 
         // Flip character based on horizontal direction only
         if (Math.abs(dx) > 0.5) {
-          this.scale.x = dx >= 0 ? 1 : -1;
+          this.scale.x = dx >= 0 ? CHARACTER_SCALE : -CHARACTER_SCALE;
         }
       }
 
@@ -285,7 +289,7 @@ export class Character extends Container {
 
     // Position at character's head in world space
     heart.x = this.x;
-    heart.y = this.y - 45;
+    heart.y = this.y - 45 * CHARACTER_SCALE;
 
     // Add to parent (worldContainer)
     if (this.parent) {

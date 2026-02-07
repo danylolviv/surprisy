@@ -64,7 +64,7 @@ export class TransitionSequence extends Container {
   ): void {
     // Character position in viewport space
     const vpX = characterWorldX + cameraOffsetX;
-    const vpY = characterWorldY - 55;
+    const vpY = characterWorldY - 115;
 
     // --- Phase 1: "!" mark ---
     const exclamation = this.createMark('!', 0xffd700);
