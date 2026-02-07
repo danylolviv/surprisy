@@ -5,6 +5,8 @@ import { ParallaxBackground } from '../world/ParallaxBackground';
 import { WorldCamera } from '../world/WorldCamera';
 import { SnowSystem } from '../world/SnowSystem';
 import { createTerrain } from '../world/terrain';
+import { buildWorld } from '../world/WorldBuilder';
+import type { CityLandmark } from '../world/CityLandmark';
 import { palette } from '../world/palette';
 import {
   WORLD_WIDTH,
@@ -41,6 +43,9 @@ export class WorldScene extends Container {
 
   /** Viewport-space snow particle system */
   private snowSystem!: SnowSystem;
+
+  /** City landmark objects for proximity-based name reveals */
+  private landmarks: CityLandmark[] = [];
 
   /** Edge warning text overlay (viewport space) */
   private edgeWarning!: Text;
@@ -88,6 +93,10 @@ export class WorldScene extends Container {
     const groundBaseY = sh * GROUND_Y_RATIO;
     const terrain = createTerrain(WORLD_WIDTH, groundBaseY, sh);
     this.worldContainer.addChild(terrain);
+
+    // 3b. City landmarks and between-city details
+    const { landmarks } = buildWorld(this.worldContainer, groundBaseY);
+    this.landmarks = landmarks;
 
     // 4. Camera -- start centered on first city (Melitopol)
     this.camera = new WorldCamera(this.worldContainer, WORLD_WIDTH, sw);
@@ -176,6 +185,11 @@ export class WorldScene extends Container {
           this.edgeWarning.visible = false;
         },
       });
+    }
+
+    // 5. City name proximity checks
+    for (const landmark of this.landmarks) {
+      landmark.checkProximity(this.camera.centerX);
     }
   }
 
