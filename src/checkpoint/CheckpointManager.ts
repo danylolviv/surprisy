@@ -86,7 +86,7 @@ export class CheckpointManager {
     const vpMaxX = camX + this.screenWidth / 2;
 
     for (const cp of this.checkpoints) {
-      if (cp.completed) continue;
+      if (cp.completed && !this.replayMode) continue;
 
       const dist = Math.abs(characterX - cp.worldX);
 

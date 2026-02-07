@@ -12,6 +12,7 @@ import { CheckpointManager } from '../checkpoint/CheckpointManager';
 import { ProgressHUD } from '../ui/ProgressHUD';
 import { HintArrow } from '../ui/HintArrow';
 import { MiniGameManager } from '../minigame/MiniGameManager';
+import { CompletionManager } from '../completion/CompletionManager';
 import type { CityLandmark } from '../world/CityLandmark';
 import { palette } from '../world/palette';
 import { progressStore } from '../main';
@@ -86,6 +87,9 @@ export class WorldScene extends Container {
 
   /** Mini-game lifecycle orchestrator (overlay on WorldScene) */
   private miniGameManager!: MiniGameManager;
+
+  /** Completion sequence orchestrator (final greeting flow) */
+  private completionManager!: CompletionManager;
 
   /** Reusable Point for screen-to-world coordinate conversion (avoids GC) */
   private tempPoint = new Point();
@@ -187,7 +191,24 @@ export class WorldScene extends Container {
       this.checkpointManager.completeCheckpoint(id, progressStore);
       this.progressHUD.refresh(progressStore, CITIES.map((c) => c.id));
       this.hintArrow.resetTimer();
+      this.completionManager.checkCompletion();
     };
+
+    // 5f. Completion manager (final greeting sequence)
+    this.completionManager = new CompletionManager(this, sw, sh);
+    this.completionManager.setReferences({
+      snowSystem: this.snowSystem,
+      character: this.character,
+      worldContainer: this.worldContainer,
+      progressHUD: this.progressHUD,
+      progressStore: progressStore,
+      checkpointManager: this.checkpointManager,
+      disableInput: () => this.off('pointertap', this.onTapToMove, this),
+      enableInput: () => this.on('pointertap', this.onTapToMove, this),
+    });
+
+    // Check if already complete on load (resume scenario)
+    this.completionManager.checkCompletion();
 
     // 6. Edge warning text (viewport space, centered, initially hidden)
     this.edgeWarning = new Text({
@@ -233,10 +254,11 @@ export class WorldScene extends Container {
     // Clean up footprint trail
     this.footprintTrail.destroy();
 
-    // Clean up checkpoint system and mini-game
+    // Clean up checkpoint system, mini-game, and completion manager
     this.checkpointManager.destroy();
     this.hintArrow.destroy();
     this.miniGameManager.destroy();
+    this.completionManager.destroy();
 
     await gsap.to(this, { alpha: 0, duration: 0.4, ease: 'power2.in' });
   }
@@ -353,6 +375,9 @@ export class WorldScene extends Container {
 
     // Update mini-game manager
     this.miniGameManager.resize(width, height);
+
+    // Update completion manager
+    this.completionManager.resize(width, height);
   }
 
   // -- Click-to-move input --
