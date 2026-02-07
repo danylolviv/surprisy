@@ -12,6 +12,7 @@
  */
 
 import { Container, Graphics } from 'pixi.js';
+import gsap from 'gsap';
 import {
   headContext,
   bodyContext,
@@ -49,6 +50,13 @@ export class Character extends Container {
   private headphonesGfx: Graphics;
 
   private animator: CharacterAnimator;
+
+  // Reaction state
+  private isReacting = false;
+  private reactionCooldown = 0;
+
+  /** Minimum frames between reactions (~3 seconds at 60fps) */
+  readonly REACTION_COOLDOWN = 180;
 
   constructor(startX = 0) {
     super();
@@ -203,5 +211,94 @@ export class Character extends Container {
 
     // Update animation
     this.animator.update(delta, step);
+
+    // Decrement reaction cooldown
+    if (this.reactionCooldown > 0) this.reactionCooldown -= delta;
+  }
+
+  // ---- Reaction animations ----
+
+  /**
+   * Jump reaction: character hops up 20px with yoyo bounce.
+   * Triggered near landmarks.
+   */
+  playJumpReaction(): void {
+    if (this.isReacting || this.reactionCooldown > 0) return;
+    this.isReacting = true;
+    this.reactionCooldown = this.REACTION_COOLDOWN;
+
+    const baseY = this.y;
+    gsap.to(this, {
+      y: baseY - 20,
+      duration: 0.25,
+      ease: 'power2.out',
+      yoyo: true,
+      repeat: 1,
+      onComplete: () => {
+        this.y = baseY;
+        this.isReacting = false;
+      },
+    });
+  }
+
+  /**
+   * Heart reaction: a small pink heart floats up from the character and fades.
+   * Triggered near checkpoints/photos (placeholder for Phase 4).
+   */
+  playHeartReaction(): void {
+    if (this.isReacting || this.reactionCooldown > 0) return;
+    this.isReacting = true;
+    this.reactionCooldown = this.REACTION_COOLDOWN;
+
+    // Draw a simple heart shape (~10px)
+    const heart = new Graphics();
+    // Two arcs + bottom point
+    heart.moveTo(0, -3);
+    heart.bezierCurveTo(-5, -8, -10, -2, 0, 5);
+    heart.moveTo(0, -3);
+    heart.bezierCurveTo(5, -8, 10, -2, 0, 5);
+    heart.fill(0xff6b8a);
+
+    // Position at character's head in world space
+    heart.x = this.x;
+    heart.y = this.y - 45;
+
+    // Add to parent (worldContainer)
+    if (this.parent) {
+      this.parent.addChild(heart);
+    }
+
+    gsap.to(heart, {
+      y: heart.y - 40,
+      alpha: 0,
+      duration: 1.2,
+      ease: 'power2.out',
+      onComplete: () => {
+        heart.destroy();
+        this.isReacting = false;
+      },
+    });
+  }
+
+  /**
+   * Wave reaction: right arm oscillates back and forth.
+   * Triggered at world edges.
+   */
+  playWaveReaction(): void {
+    if (this.isReacting || this.reactionCooldown > 0) return;
+    this.isReacting = true;
+    this.reactionCooldown = this.REACTION_COOLDOWN;
+
+    gsap.to(this.rightArmGfx, {
+      rotation: 0.5,
+      duration: 0.133,
+      ease: 'sine.inOut',
+      yoyo: true,
+      repeat: 5, // 3 full oscillations (6 half-cycles)
+      onComplete: () => {
+        this.rightArmGfx.rotation = 0;
+        this.isReacting = false;
+      },
+    });
   }
 }

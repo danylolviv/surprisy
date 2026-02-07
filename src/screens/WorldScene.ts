@@ -7,6 +7,7 @@ import { SnowSystem } from '../world/SnowSystem';
 import { createTerrain, terrainOffset } from '../world/terrain';
 import { buildWorld } from '../world/WorldBuilder';
 import { Character } from '../character/Character';
+import { FootprintTrail } from '../character/FootprintTrail';
 import type { CityLandmark } from '../world/CityLandmark';
 import { palette } from '../world/palette';
 import {
@@ -61,6 +62,12 @@ export class WorldScene extends Container {
   /** Base ground Y position (recalculated on resize) */
   private groundBaseY = 0;
 
+  /** Boot-print footprints that trail behind the character */
+  private footprintTrail!: FootprintTrail;
+
+  /** Previous character X for computing per-frame step distance */
+  private prevCharX = 0;
+
   /** Reusable Point for screen-to-world coordinate conversion (avoids GC) */
   private tempPoint = new Point();
 
@@ -97,6 +104,10 @@ export class WorldScene extends Container {
     this.character.x = getCityX(0);
     this.character.y = this.groundBaseY + terrainOffset(this.character.x);
     this.worldContainer.addChild(this.character);
+    this.prevCharX = this.character.x;
+
+    // 3d. Footprint trail (world space, behind character)
+    this.footprintTrail = new FootprintTrail(this.worldContainer);
 
     // 4. Camera -- start centered on character's initial position
     this.camera = new WorldCamera(this.worldContainer, WORLD_WIDTH, sw);
@@ -147,6 +158,9 @@ export class WorldScene extends Container {
     // Remove click-to-move input
     this.off('pointertap', this.onTapToMove, this);
 
+    // Clean up footprint trail
+    this.footprintTrail.destroy();
+
     await gsap.to(this, { alpha: 0, duration: 0.4, ease: 'power2.in' });
   }
 
@@ -154,17 +168,27 @@ export class WorldScene extends Container {
     // 1. Update character movement and animation
     this.character.update(delta, this.groundBaseY, terrainOffset);
 
-    // 2. Camera follow with elastic damping + idle breathing sway
+    // 2. Footprint trail -- compute step distance from position delta
+    const stepDistance = Math.abs(this.character.x - this.prevCharX);
+    this.prevCharX = this.character.x;
+    this.footprintTrail.update(
+      this.character.x,
+      this.character.y,
+      stepDistance,
+      this.character.isMoving,
+    );
+
+    // 3. Camera follow with elastic damping + idle breathing sway
     const breatheOffset = this.camera.updateBreathing(delta, !this.character.isMoving);
     this.camera.followTarget(this.character.x + breatheOffset, delta);
 
-    // 3. Update snow (viewport-space, order-independent)
+    // 4. Update snow (viewport-space, order-independent)
     this.snowSystem.update(delta);
 
-    // 4. Update parallax based on (now-updated) camera position
+    // 5. Update parallax based on (now-updated) camera position
     this.parallaxBg.updateScroll(this.camera.centerX);
 
-    // 5. Edge warning fade in/out
+    // 6. Edge warning fade in/out + wave reaction at edges
     const edge = this.camera.isNearEdge();
     if (edge !== null && !this.edgeWarningVisible) {
       this.edgeWarningVisible = true;
@@ -188,9 +212,21 @@ export class WorldScene extends Container {
       });
     }
 
-    // 6. City name proximity checks
+    // Wave reaction at world edges
+    if (edge !== null) {
+      this.character.playWaveReaction();
+    }
+
+    // 7. City name proximity checks + jump reaction near landmarks
     for (const landmark of this.landmarks) {
       landmark.checkProximity(this.camera.centerX);
+
+      // Jump reaction when character is within 200px of a landmark
+      const dist = Math.abs(this.character.x - landmark.x);
+      if (dist < 200) {
+        this.character.playJumpReaction();
+        break; // One reaction at a time
+      }
     }
   }
 
