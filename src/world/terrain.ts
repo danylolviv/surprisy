@@ -11,7 +11,7 @@ const SHADOW_OFFSET = 10;
  * Compute the terrain Y offset at a given world X coordinate.
  * Uses layered sine waves for gentle rolling hills.
  */
-function terrainOffset(x: number): number {
+export function terrainOffset(x: number): number {
   return Math.sin(x * 0.003) * 30 + Math.sin(x * 0.007) * 15 + Math.sin(x * 0.001) * 40;
 }
 
