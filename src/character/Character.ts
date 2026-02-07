@@ -223,9 +223,10 @@ export class Character extends Container {
       this.x = Math.max(0, Math.min(this.x, WORLD_WIDTH));
     }
 
-    // Clamp Y to walkable snow area: terrain surface (top) to walkableMaxY (bottom)
+    // Clamp Y to walkable snow area: allow some range above terrain line too
     const terrainY = groundBaseY + terrainOffsetFn(this.x);
-    this.y = Math.max(terrainY, Math.min(this.y, walkableMaxY));
+    const walkableMinY = terrainY - 60;
+    this.y = Math.max(walkableMinY, Math.min(this.y, walkableMaxY));
 
     // Sync target Y when idle so next movement starts from current position
     if (!this._isMoving) {

@@ -100,10 +100,11 @@ export class WorldScene extends Container {
     const { landmarks } = buildWorld(this.worldContainer, this.groundBaseY);
     this.landmarks = landmarks;
 
-    // 3c. Character -- placed on terrain at first city (Melitopol)
+    // 3c. Character -- placed in middle of walkable snow band at first city (Melitopol)
     this.character = new Character();
     this.character.x = getCityX(0);
-    this.character.y = this.groundBaseY + terrainOffset(this.character.x);
+    const terrainY = this.groundBaseY + terrainOffset(this.character.x);
+    this.character.y = terrainY + (sh - 10 - terrainY) * 0.3;
     this.worldContainer.addChild(this.character);
     this.prevCharX = this.character.x;
     this.prevCharY = this.character.y;
